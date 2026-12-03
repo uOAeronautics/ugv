@@ -50,7 +50,7 @@ Front matter is `key: value` lines between `---` fences; lists are `[a, b]`.
 | `failure_mode` | | one of `FAILURE_MODES` in `src/ugv/research/records.py` | |
 | `owner`, `state`, `updated` | | | owner or `unassigned`; `open`, `claimed`, `blocked`, `done`, `dropped`; last change |
 | `due`, `after`, `check`, `result` | | | date; task ids it waits on; shell command that must pass before `done`; record ids or commits |
-| `refs`, `tags` | archived `H-NNNN` ids, commits or repo paths; free tags | same | same |
+| `refs`, `tags` | archived `H-NNNN` ids, commits, repo paths or `runs/...` run ids (gitignored, not checked for existence); free tags | same | same |
 
 Body sections: decisions `## Decision`, `## Why` (and `## Revisit if`); attempts `## Tried`,
 `## Result`, `## Lesson` (and `## Re-run only if`); tasks `## Goal`, `## Done when` (and
