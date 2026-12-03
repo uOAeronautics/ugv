@@ -29,3 +29,6 @@ runs/*
 
 # Retired 2D RL stack: local runs and venv left on disk, code at tag pre-pose-20261117
 rl/
+
+# Local script settings (passwords): see .env.example
+.env

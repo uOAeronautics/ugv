@@ -30,6 +30,8 @@ L2 HARDWARE.md + COMMANDS.md + DASHBOARD.md
 - [`research/README.md`](../research/README.md) — decisions, attempts (a tree of what was tried) and tasks; `tools/research/ledger.py`.
 - [`docs/NETWORK.md`](NETWORK.md) — single source of truth for Pi SSH (`ssh pi` via `glinet`), IP, and Wi-Fi hardening.
 - [`docs/COMMANDS.md`](COMMANDS.md) — canonical command table, grouped script index, and bounded hardware diagnostics.
+- [`docs/BOOTSTRAP.md`](BOOTSTRAP.md) — bring a new Pi (enroll, survey, bootstrap) or ESP8266 into the setup; what went wrong before.
+- [`docs/ESP_REPEATER.md`](ESP_REPEATER.md) — ESP8266 Wi-Fi repeater with config dashboard (PSK or PEAP uplink, NAT AP); flash and first use.
 - [`docs/SAFETY.md`](SAFETY.md) — S0–S4 actuation gates, watchdog/stop invariants, and abort rules.
 - [`docs/HARDWARE.md`](HARDWARE.md) — measured car envelope/mass, camera, IMU, power topology, and I2C bus layout.
 - [`docs/DASHBOARD.md`](DASHBOARD.md) — WebSocket/MJPEG dashboard contract, manual controls, and Follow behavior.

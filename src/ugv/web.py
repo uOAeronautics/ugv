@@ -349,6 +349,11 @@ class RobotController:
             self.state.heading_rate_dps = 0.0
 
     async def start(self):
+        if os.environ.get("UGV_MOTORS", "").lower() == "off":
+            # Camera-only body, no motor board yet: never open the bus. With self.bus None the
+            # brake paths skip and every drive path refuses with "I2C unavailable".
+            self.state.reason = "motors-off"
+            return
         self.bus = SMBus(1)
         self.bus.read_byte_data(0x40, 0)
         _configure_pca9685(self.bus)

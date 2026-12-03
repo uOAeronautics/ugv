@@ -1,0 +1,28 @@
+# Template for /etc/systemd/system/ugv-dashboard.service, @USER@ is the Pi login.
+# Same unit as the one on adv034 (calibration/pi_service_snapshot.txt): do not change the
+# stop sequence, the restart policy or the port as a side effect of other work.
+# The camera drop-in vision-camera.conf is per car and is not installed from here.
+[Unit]
+Description=UGV robot dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=@USER@
+Group=@USER@
+WorkingDirectory=/home/@USER@/ugv
+ExecStart=/home/@USER@/ugv/.venv/bin/uvicorn ugv.web:app --host 0.0.0.0 --port 8765
+# Freeze the controller before the independent brake command, preventing an
+# autonomous loop from rewriting motor PWM during shutdown.
+ExecStop=/bin/kill -STOP $MAINPID
+ExecStop=/home/@USER@/ugv/.venv/bin/ugv emergency-stop
+Restart=on-failure
+RestartSec=2
+KillSignal=SIGINT
+TimeoutStopSec=2
+NoNewPrivileges=true
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target
