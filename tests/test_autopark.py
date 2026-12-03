@@ -216,6 +216,9 @@ def test_ws_autopark_start_stop_disarm_manual_override_and_stale(monkeypatch):
     monkeypatch.setattr(web, "aruco", arc)
     monkeypatch.setattr(cam, "latest_sample", lambda: (jpeg, 1, time.monotonic()))
     monkeypatch.setattr(cam, "metrics", lambda: {"camera_enabled": True, "camera_frame_age_ms": 10})
+    # This test is about arm/stop/override semantics, not detection, and the weights are not in git:
+    # the detector reports "no airframe" instead of loading a model.
+    monkeypatch.setattr(web.plane, "detect_once", lambda *args, **kwargs: (None, None))
 
     async def _run():
         cam.set_enabled(True)
