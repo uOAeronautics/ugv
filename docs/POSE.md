@@ -64,7 +64,7 @@ later, real frames labelled by the tags during drives.
 
 ### Current detector state
 
-- **Active default**: `runs/pose_train/yolo11n-pose-v3-416-int8` (`DEFAULT` in `src/ugv/pose/detector.py`);
+- **Active default**: `runs/pose_train/yolo26n-pose-v1-416-int8` (`DEFAULT` in `src/ugv/pose/detector.py`);
   the earlier two-stage MobileNetV3 models (`v1`–`v4`) are retired with their results and failure
   modes preserved in `research/attempts/`.
 - **Measured on frozen held-out Challenge sets** (`2026-11-24-pose-detector-v3c-rolling-pool`,

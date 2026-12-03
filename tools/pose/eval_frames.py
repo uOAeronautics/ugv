@@ -1,6 +1,6 @@
 """Score the trained YOLO-pose detector on recorded challenge frames (`ugv-lab --record <dir>`).
 
-    uv run python tools/pose/eval_frames.py runs/challenge_frames/diag1 [--run yolo11n-pose-v3-416-int8]
+    uv run python tools/pose/eval_frames.py runs/challenge_frames/diag1 [--run yolo26n-pose-v1-416-int8]
         [--threshold 0.5]
 
 Prints recall, precision, left/right swaps, pixel error and false alarms on frames with no

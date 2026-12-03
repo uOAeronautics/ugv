@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from ugv.lab import data, sim
+from ugv.lab import data, replay, sim
 
 STATIC = Path(__file__).resolve().parent / "static"
 HDRI_CACHE = Path(__file__).resolve().parents[3] / "runs" / "cache" / "hdri"
@@ -91,6 +91,18 @@ def create_app() -> FastAPI:
     @app.get("/api/park/plan")
     def park_plan() -> dict:
         return {**data.plan(), "skeleton": sim.skeleton()}
+
+    @app.get("/api/park/replays")
+    def park_replays() -> list:
+        return replay.list_replays()
+
+    @app.get("/api/park/replay/{name}")
+    def park_replay(name: str) -> dict:
+        """One recorded round: header (setup, faults, model) and rows (ticks and frames)."""
+        try:
+            return replay.read_replay(name)
+        except FileNotFoundError as e:
+            raise HTTPException(404, "no such replay") from e
 
     @app.get("/api/park/hdri/{hid}.hdr")
     def park_hdri(hid: str) -> FileResponse:

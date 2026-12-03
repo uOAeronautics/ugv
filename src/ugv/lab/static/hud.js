@@ -60,9 +60,16 @@ function markup(hdri = []) {
       <button type="button" id="ch-auto" aria-pressed="false"><span>Autopilot</span> <kbd>P</kbd></button>
       <button type="button" id="ch-new">New round <kbd>R</kbd></button>
       <button type="button" id="ch-truth" aria-pressed="false">Truth <kbd>T</kbd></button>
+      <select id="ch-replay" aria-label="Replay a recorded round" title="Every round is recorded as data: scrub it and look from anywhere"><option value="">Replay…</option></select>
       <span class="caps">${KEYCAPS.map(([c, k]) => `<span data-c="${c}">${k}</span>`).join('')}</span>
       <span class="wd" title="Keys release themselves if their key-up is lost"><i><b id="ch-wd"></b></i></span>
       <span class="hint">drag to orbit · scroll in to ride the car camera · <kbd>SPACE</kbd> declare parked</span>
+    </div>
+    <div class="replaybar" id="ch-replay-bar" hidden>
+      <button type="button" id="ch-replay-play" aria-label="Play or pause the replay">Play</button>
+      <input id="ch-replay-t" type="range" min="0" max="1000" step="1" value="0" aria-label="Replay time">
+      <b id="ch-replay-at">0.0 s</b>
+      <button type="button" id="ch-replay-x">Live</button>
     </div>
     <div class="pad" id="ch-pad">${KEYCAPS.map(([c, k]) => `<button type="button" data-key="${c}">${k}</button>`).join('')}<button type="button" data-key="Space" class="wide">Park</button></div>
     <div class="banner" id="ch-banner"></div>
@@ -125,6 +132,10 @@ function bind(main) {
   $('#ch-auto').addEventListener('click', (e) => { handlers.auto?.(); e.currentTarget.blur(); });
   $('#ch-new').addEventListener('click', (e) => { handlers.fresh?.(); e.currentTarget.blur(); });
   $('#ch-truth').addEventListener('click', (e) => { handlers.truth?.(); e.currentTarget.blur(); });
+  $('#ch-replay').addEventListener('change', (e) => { handlers.replay?.(e.target.value); e.target.blur(); });
+  $('#ch-replay-play').addEventListener('click', () => handlers.replayPlay?.());
+  $('#ch-replay-x').addEventListener('click', () => handlers.replay?.(''));
+  $('#ch-replay-t').addEventListener('input', (e) => handlers.replaySeek?.(Number(e.target.value) / 1000));
   banner.addEventListener('click', (e) => { const b = e.target.closest('button[data-act]'); if (b) handlers[b.dataset.act]?.(); });
 
   const cm = (v) => (v * 100).toFixed(1);
@@ -141,6 +152,18 @@ function bind(main) {
       b.querySelector('span').textContent = on ? 'Autopilot on' : 'Autopilot';
     },
     truth(on) { $('#ch-truth').classList.toggle('on', on); $('#ch-truth').setAttribute('aria-pressed', on); },
+    replays(list) {
+      const label = (r) => `${r.seed} · ${r.seconds.toFixed(1)} s${r.outcome ? ` · ${r.outcome}` : ''}`;
+      $('#ch-replay').innerHTML = `<option value="">Replay…</option>${list.map((r) => `<option value="${esc(r.name)}">${esc(label(r))}</option>`).join('')}`;
+    },
+    replayBar(bar) {
+      const el = $('#ch-replay-bar');
+      el.hidden = !bar;
+      if (!bar) return;
+      $('#ch-replay-t').value = String(Math.round((bar.t / Math.max(bar.total, 0.01)) * 1000));
+      $('#ch-replay-at').textContent = `${bar.t.toFixed(1)} / ${bar.total.toFixed(1)} s`;
+      $('#ch-replay-play').textContent = bar.playing ? 'Pause' : 'Play';
+    },
     mode(t) { $('#ch-mode').textContent = t; },
     flash(t) { flashEl.textContent = t; flashUntil = performance.now() + 2600; },
     log(row) {

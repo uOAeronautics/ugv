@@ -17,7 +17,7 @@ import numpy as np
 W, H = 1280, 720
 REPO = Path(__file__).resolve().parents[3]
 TRAIN_DIR = REPO / "runs/pose_train"
-DEFAULT = "yolo11n-pose-v3-416-int8"
+DEFAULT = "yolo26n-pose-v1-416-int8"
 
 
 @dataclass(frozen=True)

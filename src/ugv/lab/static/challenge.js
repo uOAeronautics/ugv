@@ -53,6 +53,7 @@ export async function render(main) {
   let detector = null, cal = null, mountBase = { yaw: 0, pitch: 0 }, fxLocal = null;
   let detsLocal = [], occluderLocal = null, lastCam = 0;
   let paths = { est: [], true: [] };
+  let rep = null; // a recorded round being watched: { header, ts, fs, total, t, playing }
   const input = makeInput({ onAction: (k) => ({ Space: declare, KeyR: () => newRound(), KeyV: () => orbit.toggle(), KeyP: toggleAuto, KeyT: toggleTruth })[k]?.() });
   input.pad($('#ch-pad'));
 
@@ -95,11 +96,13 @@ export async function render(main) {
     H.start(startName);
     H.banner('ready', { start: START_NAME[startName] || 'Placed on the map', seed });
   };
+  const refreshReplays = () => api('/api/park/replays').then((l) => H.replays(l)).catch(() => {});
   const finish = (ok, why) => {
     done = { ok, why };
     const e = [snap.car[0] - bay.target[0], snap.car[1] - bay.target[1], wrap(snap.car[2] - bay.target[2])];
     H.banner(ok ? 'parked' : 'fail', { who: auto ? 'Autopilot' : 'You', t: snap.t, why, e, faults: sess.faults });
     if (!auto) H.log({ when: Date.now(), seed: sess.seed, ok, why: why || 'parked', t: snap.t });
+    refreshReplays();
   };
   const OUTCOME = { parked: 'Parked', 'parked-off-target': 'Parked off target', collision: 'Contact with the airframe', geofence: 'Left the room', timeout: 'Timed out' };
   const declare = () => {
@@ -118,6 +121,60 @@ export async function render(main) {
     H.flash(auto ? 'Autopilot has the car · any drive key takes over' : 'You have the car');
   };
   const toggleTruth = () => { truth = !truth; H.truth(truth); };
+
+  // --- replays: a recorded round re-rendered here, so it can be watched from any viewpoint
+  const atTime = (rows, t) => {
+    let lo = 0, hi = rows.length - 1, best = rows.length ? 0 : -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (rows[mid].t <= t) { best = mid; lo = mid + 1; } else hi = mid - 1;
+    }
+    return best < 0 ? null : rows[best];
+  };
+  const leaveReplay = () => {
+    rep = null;
+    H.replayBar(null);
+    newRound();
+  };
+  const enterReplay = async (name) => {
+    let rec;
+    try {
+      rec = await api(`/api/park/replay/${encodeURIComponent(name)}`);
+    } catch {
+      H.flash('That replay is gone · press R for a new round');
+      return;
+    }
+    const ts = rec.rows.filter((r) => r.k === 't');
+    const fs = rec.rows.filter((r) => r.k === 'f');
+    if (!ts.length) { H.flash('That replay has no ticks'); return; }
+    const h = rec.header, cs = h.camera_sim || {}, m = cs.mount || {}, fx = cs.fx || {};
+    // the same scene, mount and lens the round was recorded with
+    envName = h.env || 'lab';
+    if (envName.startsWith('hdri:')) {
+      const id = envName.slice(5);
+      W.setHdri(id, horizons[id] ?? {}).catch(() => {});
+    } else W.setEnv(envName);
+    quality = h.quality || quality;
+    exposure = cs.exposure_stops || 0;
+    H.setup(envName, quality, exposure);
+    cal = { f0: F0, focalScale: m.focal_scale ?? 1, cx: F0ImageCenter + (fx.cx_px ?? 0), cy: H0ImageCenter + (fx.cy_px ?? 0), k1: fx.k1 ?? 0, k2: fx.k2 ?? 0, camX: bay.car.camera_x, camZ: bay.car.camera_z };
+    mountBase = { yaw: m.yaw ?? 0, pitch: m.pitch ?? 0 };
+    occluderLocal = cs.occluder || null;
+    sess = null; done = null; auto = false; started = false;
+    detector = null; fxLocal = null; detsLocal = []; paths = { est: [], true: [] };
+    input.reset(); H.auto(false); H.banner(null); H.start(h.seed ? 'random' : 'random');
+    const total = ts[ts.length - 1].t;
+    rep = { name, header: h, ts, fs, total, t: 0, playing: true };
+    const last = ts[ts.length - 1];
+    if (last.outcome) {
+      const why = OUTCOME[last.outcome] || last.outcome;
+      H.banner(last.outcome === 'parked' ? 'parked' : 'fail', {
+        who: `Replay · ${h.seed} · ${h.model || 'model'}`, t: last.t, why,
+        e: last.car, faults: h.faults || [],
+      });
+    }
+    H.flash(`Replay · ${h.seed} · ${total.toFixed(1)} s · drag to look anywhere`);
+  };
 
   // --- the server advances the world in real time; one request in flight
   const pump = async (now) => {
@@ -240,7 +297,21 @@ export async function render(main) {
   const frame = (now) => {
     const dt = Math.min(0.05, (now - (last || now)) / 1000);
     last = now;
-    pump(now);
+    if (rep) {
+      if (rep.playing) {
+        rep.t = Math.min(rep.total, rep.t + dt);
+        if (rep.t >= rep.total) rep.playing = false;
+      }
+      const row = atTime(rep.ts, rep.t), fr = atTime(rep.fs, rep.t);
+      snap = row; prev = null;
+      if (fr) {
+        mountBase = { yaw: fr.mount?.[0] ?? mountBase.yaw, pitch: fr.mount?.[1] ?? mountBase.pitch };
+        detsLocal = fr.det || [];
+      } else detsLocal = [];
+      const upTo = rep.ts.filter((r) => r.t <= rep.t);
+      paths = { est: upTo.filter((r) => r.est).map((r) => r.est.slice(0, 2)), true: upTo.map((r) => r.car.slice(0, 2)) };
+      H.replayBar({ t: rep.t, total: rep.total, playing: rep.playing });
+    } else pump(now);
     const f = snap && prev ? Math.min(1, (now - recvAt) / interval) : 1;
     const q = snap ? (prev ? [0, 1].map((i) => prev.car[i] + f * (snap.car[i] - prev.car[i])).concat(prev.car[2] + f * wrap(snap.car[2] - prev.car[2])) : snap.car) : [-1.4, 0, 0];
     const est = snap?.est || null;
@@ -291,8 +362,8 @@ export async function render(main) {
     });
     const e = est ? [est[0] - bay.target[0], est[1] - bay.target[1], wrap(est[2] - bay.target[2])] : null;
     const eTrue = [q[0] - bay.target[0], q[1] - bay.target[1], wrap(q[2] - bay.target[2])];
-    H.update({ snap, est, e, eTrue, input, truth, auto, faults: sess?.faults || [], camHz: camTimes.length / 2 });
-    H.mode(auto ? 'Autopilot' : 'Manual');
+    H.update({ snap, est, e, eTrue, input, truth, auto: rep ? false : auto, faults: (rep?.header.faults || sess?.faults || []), camHz: rep ? 0 : camTimes.length / 2 });
+    H.mode(rep ? 'Replay' : auto ? 'Autopilot' : 'Manual');
     raf = requestAnimationFrame(frame);
   };
 
@@ -332,7 +403,10 @@ export async function render(main) {
         })
         .catch(() => H.flash('Session expired · press R'));
     },
-    auto: toggleAuto, truth: toggleTruth, fresh: () => newRound(),
+    auto: toggleAuto, truth: toggleTruth, fresh: () => { if (rep) leaveReplay(); else newRound(); },
+    replay: (name) => (name ? enterReplay(name) : leaveReplay()),
+    replayPlay: () => { if (rep) rep.playing = !rep.playing; },
+    replaySeek: (f) => { if (rep) { rep.t = f * rep.total; rep.playing = false; } },
     retry: () => newRound({ seed: sess.seed, start: sess.start }),
     drive: () => { started = true; H.banner(null); },
   });
@@ -341,6 +415,7 @@ export async function render(main) {
   H.setup(envName, quality, exposure);
   const onResize = () => { mini = makeView(mapCanvas, 2.0, [-0.3, 0]); };
   addEventListener('resize', onResize);
+  await refreshReplays();
   await newRound();
   if (location.hash.endsWith('/auto')) toggleAuto();
   raf = requestAnimationFrame(frame);
@@ -351,6 +426,7 @@ export async function render(main) {
     H.dispose();
     W.dispose();
     removeEventListener('resize', onResize);
+    H.replayBar(null);
     main.classList.remove('stage-page');
     rethemeFn = () => {};
   };

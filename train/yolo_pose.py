@@ -1,6 +1,6 @@
-"""Generate a 640x360 synthetic YOLO-pose dataset from the STRL-001 mesh and train yolo11n-pose.
+"""Generate a 640x360 synthetic YOLO-pose dataset from the STRL-001 mesh and train yolo26n-pose.
 
-    cd train && uv run python yolo_pose.py --data ../runs/yolo_pose_data/v1 --out ../runs/pose_train/yolo11n-pose-v1
+    cd train && uv run python yolo_pose.py --data ../runs/yolo_pose_data/v2 --out ../runs/pose_train/yolo26n-pose-v1-416-int8 --weights yolo26n-pose.pt --imgsz-w 416 --imgsz-h 256 --export-int8
 
 Generates 16:9 grayscale car-camera frames (640x360) composited over real lab car-camera photos,
 with pixel-perfect airframe bounding boxes (from the rendered silhouette `ids >= 0`) and all 15
@@ -324,7 +324,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--data", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--weights", type=str, default="yolo11n-pose.pt")
+    ap.add_argument("--weights", type=str, default="yolo26n-pose.pt")
     ap.add_argument("--hdr-dir", type=Path, default=REPO / "runs/cache/hdri_v2")
     ap.add_argument("--bay-frac", type=float, default=0.35)
     ap.add_argument("--train-n", type=int, default=12000)
@@ -398,7 +398,7 @@ def main() -> None:
         dst = fp32_dst
     meta = {
         "type": "yolo-pose",
-        "arch": "yolo11n-pose",
+        "arch": Path(args.weights).stem,
         "imgsz": [args.imgsz_h, args.imgsz_w],
         "quant": "int8-qdq" if args.export_int8 else "fp32",
         "keypoints": list(keypoints(load_airframe(), near=True)),

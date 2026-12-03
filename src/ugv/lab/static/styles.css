@@ -73,13 +73,9 @@ a { color: inherit; }
 
 /* ---- shell: logo, a pill of four sections, theme toggle */
 .bar {
-  position: sticky; top: 0; z-index: 20; height: var(--bar); display: flex; align-items: center; gap: 16px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); padding: 0 var(--gut);
+  position: absolute; top: 0; left: 0; right: 0; z-index: 20; height: var(--bar); display: flex; align-items: center; gap: 16px;
+  padding: 0 var(--gut);
 }
-.mark { display: flex; align-items: center; gap: 10px; text-decoration: none; white-space: nowrap; }
-.mark::before { content: ""; width: 30px; height: 30px; border-radius: 10px; background: var(--signal); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18); }
-.mark b { font: 900 21px/1 var(--sans); letter-spacing: -.01em; }
-.mark span { display: none; }
 .tabs {
   position: relative; display: flex; align-items: center; margin: 0 auto; padding: 4px; gap: 2px;
   background: var(--sunk); border-radius: 999px;
@@ -110,8 +106,8 @@ a { color: inherit; }
 }
 :root[data-mode="day"] .switch::before { transform: translateX(35px); }
 
-main { outline: none; min-height: calc(100vh - var(--bar)); }
-.page { padding: 0 var(--gut) 56px; max-width: 1680px; margin: 0 auto; }
+main { outline: none; min-height: 100vh; }
+.page { padding: var(--bar) var(--gut) 56px; max-width: 1680px; margin: 0 auto; }
 
 /* page strip: title and a few facts */
 .strip { display: flex; align-items: center; gap: 20px; min-height: 72px; padding: 8px 4px; flex-wrap: wrap; }
@@ -256,11 +252,11 @@ th.num { font: 800 13px/1 var(--sans); }
 
 /* challenge: the stage owns the viewport, the HUD sits on floating tiles */
 .page.stage-page { padding: 0; animation: none; max-width: none; }
-.stage { position: relative; height: calc(100vh - var(--bar)); min-height: 520px; overflow: hidden; background: var(--stage); user-select: none; }
+.stage { position: relative; height: 100vh; min-height: 520px; overflow: hidden; background: var(--stage); user-select: none; }
 .stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .stage #ch-ov { pointer-events: none; }
 .plate { position: absolute; z-index: 3; background: color-mix(in srgb, var(--raise) 84%, transparent); backdrop-filter: blur(10px); border-radius: var(--r); box-shadow: var(--shadow); padding: 14px 16px; overflow: hidden; }
-.plate.tl { left: 20px; top: 20px; } .plate.tr { right: 20px; top: 20px; }
+.plate.tl { left: 20px; top: calc(var(--bar) + 12px); } .plate.tr { right: 20px; top: calc(var(--bar) + 12px); }
 .plate.bl { left: 20px; bottom: 88px; padding: 0; } .plate.br { right: 20px; bottom: 88px; }
 .hud-mode { font: 900 22px/1 var(--sans); margin-bottom: 10px; text-transform: capitalize; }
 .fsm { display: flex; gap: 4px; }
@@ -298,6 +294,15 @@ ul.faults li::before { content: "● "; color: var(--warn); }
 }
 kbd { font: 700 10.5px/1 var(--mono); border-radius: 6px; background: color-mix(in srgb, var(--ink) 9%, transparent); padding: 3px 5px; color: inherit; }
 .dock .caps, .dock .wd, .dock .hint { display: none; }
+.replaybar {
+  position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); bottom: 84px;
+  display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 999px;
+  background: color-mix(in srgb, var(--raise) 90%, transparent); backdrop-filter: blur(12px);
+  box-shadow: var(--shadow);
+}
+.replaybar[hidden] { display: none; }
+.replaybar input { width: min(46vw, 340px); accent-color: var(--signal); }
+.replaybar b { font: 800 12.5px/1 var(--mono); color: var(--ink-2); }
 .dock button.on { background: var(--ink); color: var(--bg); }
 .envpick { position: relative; display: flex; }
 .envbtn { display: flex; align-items: center; gap: 10px; min-width: 170px; max-width: 240px; padding-right: 14px; }
@@ -340,7 +345,9 @@ kbd { font: 700 10.5px/1 var(--mono); border-radius: 6px; background: color-mix(
   .pip, .pip canvas { width: 168px; } .pip canvas { height: 94.5px; } .plate.br { bottom: 84px; right: auto; left: 12px; }
   .plate.tl { padding: 10px 12px; } .hud-mode { margin: 0; font-size: 17px; }
   .tele { grid-template-columns: repeat(2, 84px); gap: 6px 10px; } .tele b { font-size: 18px; }
-  .plate.tr { top: 12px; right: 12px; padding: 10px 12px; } .plate.tl { top: 12px; left: 12px; }
+  .plate.tr { top: calc(var(--bar) + 8px); right: 12px; padding: 10px 12px; } .plate.tl { top: calc(var(--bar) + 8px); left: 12px; }
+  .replaybar { bottom: 150px; gap: 8px; padding: 6px 10px; }
+  .replaybar input { width: 42vw; }
   .dock { left: 8px; right: 8px; transform: none; bottom: 8px; height: 56px; padding: 0 8px; gap: 6px; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
   .dock > * { flex: none; }
   .envbtn { min-width: 0; max-width: 46vw; } .envmenu { position: fixed; left: 12px; right: 12px; width: auto; bottom: 150px; max-height: 50vh; }
@@ -386,10 +393,9 @@ img.frame { width: 100%; display: block; border-radius: var(--r-s); }
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
 }
 
-/* phone: bar keeps logo + toggle; sections move to a floating bottom pill */
+/* phone: bar keeps the theme toggle; sections move to a floating bottom pill */
 @media (max-width: 900px) {
   :root { --gut: 12px; --gap: 10px; --bar: 56px; }
-  .bar { backdrop-filter: none; background: var(--bg); } /* a filter would trap the fixed tab pill inside the bar */
   .status .sim { display: none; }
   .status { margin-left: auto; }
   .tabs {

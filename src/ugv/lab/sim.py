@@ -20,7 +20,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ugv.lab import record
+from ugv.lab import record, replay
 from ugv.park.episode import DT, PRESETS, Episode, Scenario
 from ugv.park.geometry import bay
 from ugv.park.perception import _model_points
@@ -145,7 +145,7 @@ class Sessions:
             "drop_rate": cfs.drop_rate if cfs else 0.0,
             "burst": cfs.burst if cfs else 0.0,
         }
-        return {
+        out = {
             "id": sid,
             "seed": seed,
             "start": q.round(4).tolist(),
@@ -155,6 +155,23 @@ class Sessions:
             "exposure": exposure,
             **snapshot(ep),
         }
+        replay.LOG.start(
+            sid,
+            {
+                "wall": time.time(),
+                "seed": seed,
+                "start": out["start"],
+                "faults": faults,
+                "camera_error": cam,
+                "camera_sim": camera_sim,
+                "env": env,
+                "quality": quality,
+                "exposure": exposure,
+                "model": model_tag(),
+            },
+        )
+        replay.LOG.row(sid, {"k": "t", **snapshot(ep)})
+        return out
 
     def set_exposure(self, sid: str, stops: float) -> dict:
         """Pin (or release) the fixed over-exposure defect on a live session; no restart."""
@@ -195,6 +212,18 @@ class Sessions:
             ep = self._s[sid][0]
             rec.save(sid, ep.t, frame, ep.cam, np.asarray(rendered[0]), rendered[1], det)
         out = self.camera_frame(sid, det.points, False, fx | {"ms": det.ms})
+        mount = list(rendered[1]) if rendered is not None else None
+        replay.LOG.row(
+            sid,
+            {
+                "k": "f",
+                "t": round(out["t"], 3),
+                "mount": mount,
+                "det": det.points,
+                "box": det.box,
+                "ms": det.ms,
+            },
+        )
         return out | {"det": {"points": det.points, "box": det.box, "ms": det.ms}}
 
     def step(self, sid: str, ticks: int, duty: list[float] | None, auto: bool) -> dict:
@@ -208,7 +237,9 @@ class Sessions:
                 ep.engage(auto)
             d = None if auto else np.clip(np.asarray(duty or [0, 0, 0], dtype=float), -1, 1)
             for _ in range(max(0, min(ticks, MAX_TICKS))):
-                if ep.tick(d):
+                ended = ep.tick(d)
+                replay.LOG.row(sid, {"k": "t", "duty": duty, "auto": auto, **snapshot(ep)})
+                if ended:
                     break
             return snapshot(ep)
 
@@ -241,6 +272,14 @@ def detector():
     from ugv.pose.detector import load_default
 
     return load_default()
+
+
+@cache
+def model_tag() -> str:
+    """The run name the detector loads, recorded in each replay header."""
+    from ugv.pose.detector import default_runs
+
+    return default_runs()[0].name
 
 
 @cache

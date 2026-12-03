@@ -19,8 +19,8 @@ challenge shows cannot flatter the car:
    never as a CSS filter on the display.
 2. That exact 1280x720 frame is drawn for the human and sent, as mono bytes, to the server,
    where the trained YOLO-pose network reads it (`ugv.pose.detector.YoloPoseDetector`:
-   `yolo11n-pose-v3-416-int8`, single-stage ONNX on the CPU). Nothing on this path knows the true
-   pose. Without `runs/pose_train/yolo11n-pose-v3-416-int8/model.onnx` the page says so and the car
+   `yolo26n-pose-v1-416-int8`, single-stage ONNX on the CPU). Nothing on this path knows the true
+   pose. Without `runs/pose_train/yolo26n-pose-v1-416-int8/model.onnx` the page says so and the car
    gets no camera. How well the earlier two-stage detector read these frames (retired):
    `research/attempts/2026-11-24-pose-detector-v3c-rolling-pool.md` and
    `research/attempts/2026-11-24-pose-detector-v3c-autopilot-gate.md`.
@@ -114,6 +114,20 @@ car already collides often, and the floor adds little to that. Severity 1 is a s
 can draw several fault families at once; it is not a typical car. Both numbers are simulation;
 the real floor is unmeasured.
 
+## Replays: rounds are data, not pictures
+
+Each round the Challenge starts is appended to `runs/challenge_replays/<session>.jsonl` (the last
+40 are kept). A header row carries the setup: seed, start, faults, camera error, the browser's
+camera sim, environment, exposure and the detector run that was loaded. Then one row per
+simulation tick (`k:"t"`: car pose, velocity, estimate, state, cam_fx) and one per camera frame
+(`k:"f"`: the mount the browser drew, the network's keypoints, box and milliseconds).
+
+`Replay…` in the Challenge dock loads a round back into the same 3D scene: the page puts the car
+at the recorded pose, restores the recorded environment, mount and lens, and shows the recorded
+detections. Drag to orbit anywhere, scrub or play the timeline, `Live` leaves. Nothing is
+re-simulated and no images are stored, so a replay shows exactly what was recorded — the truth
+it draws comes from the tick rows, the network readout from the frame rows.
+
 ## Camera, faults and panoramas in the challenge
 
 The car camera is 1280×720 at fx 968, and the page draws exactly that sensor frame: the
@@ -174,7 +188,7 @@ mostly final heading just over 5 deg; with a nominal car the 90th-percentile hea
 with the SDF per-part airframe materials (`body` 0.85, control surfaces orange, `nacelle`/`prop`
 0.15) and `room_background`, applies image-level camera faults (radial lens distortion, Gaussian
 blur, exposure stops/spells, sensor noise, occluder) directly to the pixels (`src/ugv/park/camera.py`),
-runs `ugv.pose.detector.YoloPoseDetector` (`yolo11n-pose-v3-416-int8`) on CPU, and feeds the
+runs `ugv.pose.detector.YoloPoseDetector` (`yolo26n-pose-v1-416-int8`) on CPU, and feeds the
 detections into `perception.measurement_from_detections`. These numbers are **synthetic renders of
 the real mesh, not real-camera evidence**.
 
