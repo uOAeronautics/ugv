@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -26,13 +27,22 @@ from usd_car_geometry import (  # noqa: E402
     validate_wheel_symmetry,
 )
 
-# SHA-256 of `generate.py --car freenove` output. Re-pinned 2026-12-02: the earlier pins (the pre-swap
-# baseline) no longer matched what the generator emits, already at the swap commit 38a65bc. Update
-# them whenever a generator change is meant to alter the Freenove worlds.
+# SHA-256 of `generate.py --car freenove` output with floats rounded to 9 significant digits.
+# Rounding keeps the pin the same on macOS and Linux: libm differs in the last digit of a few
+# poses (0.16076274062583437 vs 0.1607627406258344). Update the pins whenever a generator change is
+# meant to alter the Freenove worlds.
 HEAD_FREENOVE_DRONE_WORLD_SHA256 = (
-    "9cc686d534e45eb95ac81123c3fd1c321b6f0157b4cd8b6f604611df1219b642"
+    "5c65e9db76d281fefb60dac28b2a7dcc57ea1d7958afb44fd570fd418680ade8"
 )
-HEAD_FREENOVE_LAB_WORLD_SHA256 = "72de7752d365c46d09812b0a46f60f1424a32dde42989a4c8a6ac29241f4876f"
+HEAD_FREENOVE_LAB_WORLD_SHA256 = "bfa062ead657f17a5f88c312ab1e0578e5ac2086a8fcd4c78126ad59d97ddcdb"
+
+_FLOAT = re.compile(r"-?\d+\.\d+(?:[eE][-+]?\d+)?")
+
+
+def _world_digest(path: Path) -> str:
+    text = path.read_text()
+    text = _FLOAT.sub(lambda m: format(float(m.group()), ".9g"), text)
+    return hashlib.sha256(text.encode()).hexdigest()
 
 
 class PayloadConverterGeometryTest(unittest.TestCase):
@@ -207,7 +217,7 @@ class PayloadCarAssetsAndSdfTest(unittest.TestCase):
                 text=True,
             )
             self.assertEqual(
-                hashlib.sha256(drone_out.read_bytes()).hexdigest(),
+                _world_digest(drone_out),
                 HEAD_FREENOVE_DRONE_WORLD_SHA256,
             )
 
@@ -229,7 +239,7 @@ class PayloadCarAssetsAndSdfTest(unittest.TestCase):
                 text=True,
             )
             self.assertEqual(
-                hashlib.sha256(lab_out.read_bytes()).hexdigest(),
+                _world_digest(lab_out),
                 HEAD_FREENOVE_LAB_WORLD_SHA256,
             )
 

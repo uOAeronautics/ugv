@@ -182,6 +182,8 @@ def validate(records: Iterable[Record], board: dict[str, str]) -> list[str]:
             if BOARD_REF_RE.match(ref):
                 if ref not in board:
                     err.append(f"hypothesis {ref!r} is not in research/explore-archive.jsonl")
+            elif ref.startswith("runs/"):
+                continue  # run artifacts are gitignored: the ref is a run id, present only where it ran
             elif not COMMIT_RE.match(ref) and not (ROOT / ref).exists():
                 err.append(f"ref {ref!r} is not a hypothesis id, commit hash or existing path")
         problems += [f"{_rel(r.path)}: {e}" for e in err]
