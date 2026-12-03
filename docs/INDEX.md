@@ -28,7 +28,7 @@ L2 HARDWARE.md + COMMANDS.md + DASHBOARD.md
 - [`docs/PARK_SIM.md`](PARK_SIM.md) — parking simulator: what is modelled from where, results, limits.
 - [`docs/POSE.md`](POSE.md) — current direction: airframe pose from the 3D model, experiments in order, parking state machine.
 - [`research/README.md`](../research/README.md) — decisions, attempts (a tree of what was tried) and tasks; `tools/research/ledger.py`.
-- [`docs/NETWORK.md`](NETWORK.md) — single source of truth for Pi SSH (`ssh pi` via `glinet`), IP, and Wi-Fi hardening.
+- [`docs/NETWORK.md`](NETWORK.md) — the two Pis (`adv034` car, `adv034-2` camera body), the two gateways (GL.iNet mini router or ESP8266), SSH, IP and Wi-Fi hardening.
 - [`docs/COMMANDS.md`](COMMANDS.md) — canonical command table, grouped script index, and bounded hardware diagnostics.
 - [`docs/BOOTSTRAP.md`](BOOTSTRAP.md) — bring a new Pi (enroll, survey, bootstrap) or ESP8266 into the setup; what went wrong before.
 - [`docs/ESP_REPEATER.md`](ESP_REPEATER.md) — ESP8266 Wi-Fi repeater with config dashboard (PSK or PEAP uplink, NAT AP); flash and first use.

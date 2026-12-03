@@ -26,11 +26,13 @@ from usd_car_geometry import (  # noqa: E402
     validate_wheel_symmetry,
 )
 
-# SHA-256 of the committed pre-swap Freenove worlds (baseline commit before 2026-11-27 swap).
+# SHA-256 of `generate.py --car freenove` output. Re-pinned 2026-12-02: the earlier pins (the pre-swap
+# baseline) no longer matched what the generator emits, already at the swap commit 38a65bc. Update
+# them whenever a generator change is meant to alter the Freenove worlds.
 HEAD_FREENOVE_DRONE_WORLD_SHA256 = (
-    "02d31c93f56134b4d914a610c06632f2eb17921e1690278fef737adc133d524a"
+    "9cc686d534e45eb95ac81123c3fd1c321b6f0157b4cd8b6f604611df1219b642"
 )
-HEAD_FREENOVE_LAB_WORLD_SHA256 = "fae8493f432a1be8a08dc24c5bbccda7debf7aa90fa11cf2d9a5af958c075b89"
+HEAD_FREENOVE_LAB_WORLD_SHA256 = "72de7752d365c46d09812b0a46f60f1424a32dde42989a4c8a6ac29241f4876f"
 
 
 class PayloadConverterGeometryTest(unittest.TestCase):

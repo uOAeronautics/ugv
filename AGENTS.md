@@ -13,8 +13,9 @@ real hardware: a change that alters motion is a hardware change, whatever the co
 
 - Never raise a level without the gate that document names. `S4` needs wheels off the ground or a
   clear zone, a human present and a timeout.
-- Read `docs/STATE.md` before any contact with the Pi. If it says the car is charging or paused, do
-  not ssh, deploy or move it.
+- Read `docs/STATE.md` before any contact with a Pi. If it says the car is charging or paused, do
+  not ssh, deploy or move it. There are two Pis (`docs/NETWORK.md`): the pause is about `adv034`, the
+  car; `adv034-2` is a camera-only body with motors off.
 - One agent owns the car at a time, and one job owns the GPU at a time.
 - Do not change gains, caps, watchdog timing, `config/parking.json` or the systemd units as a side
   effect of other work. The dashboard owns the motors: 600 ms watchdog, PWM cap 1800/4095.

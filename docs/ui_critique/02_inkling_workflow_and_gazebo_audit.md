@@ -42,8 +42,22 @@
 `tools/observatory/server.py:475-505`:
 
 ```python
-cmd = [str(py), "evaluate.py", "--episodes", str(episodes), "--level", level,
-       "--policy", policy, "--seed", str(seed), "--save-traces", str(trace_path), "--json", str(json_path)]
+cmd = [
+    str(py),
+    "evaluate.py",
+    "--episodes",
+    str(episodes),
+    "--level",
+    level,
+    "--policy",
+    policy,
+    "--seed",
+    str(seed),
+    "--save-traces",
+    str(trace_path),
+    "--json",
+    str(json_path),
+]
 proc = await asyncio.create_subprocess_exec(*cmd, cwd=str(REPO / "rl"))
 ```
 
@@ -62,13 +76,13 @@ torch.load("student_L2_cons_adr_s0.pt")  →  FileNotFoundError: [Errno 2] No su
 # server.py, rollout() — resolve advertised policy ids to real absolute paths,
 # and never let the client name an arbitrary path.
 policy_id = req.get("policy", "oracle_pd")
-if policy_id in BASELINES:                      # oracle_pd / brake
+if policy_id in BASELINES:  # oracle_pd / brake
     policy_arg = policy_id
 else:
-    cand = (RL_RUNS / Path(policy_id).name)     # RL_RUNS = rl/runs
+    cand = RL_RUNS / Path(policy_id).name  # RL_RUNS = rl/runs
     if cand.suffix != ".pt" or not cand.is_file():
         raise HTTPException(400, f"unknown policy: {policy_id!r}")
-    policy_arg = str(cand)                      # absolute path, cwd-independent
+    policy_arg = str(cand)  # absolute path, cwd-independent
 ```
 
 (or keep `cwd=REPO/"rl"` and pass `"runs/" + policy_id` — the absolute-path form is strictly more robust).
@@ -130,13 +144,28 @@ The dashboard can only ever run `rl/evaluate.py` (the fast fake sim). Concretely
 ```python
 # server.py (proposal) — gazebo branch of /api/rollout
 if bridge == "gazebo":
-    npz = RL_RUNS / (Path(policy_id).stem + ".npz")   # or run rl/export.py on demand
-    cmd = [str(py), str(REPO / "simulation/gazebo/run_policy_episodes.py"),
-           "--bridge", "gazebo", "--weights", str(npz), "--episodes", str(episodes),
-           "--level", level, "--seed", str(seed), "--sensing", sensing,
-           "--save-traces", str(trace_path),
-           "--json", str(RL_RUNS / "gazebo_l6" / f"obs_{ts}.json")]
-    cwd = str(REPO)                                    # runner resolves REPO itself
+    npz = RL_RUNS / (Path(policy_id).stem + ".npz")  # or run rl/export.py on demand
+    cmd = [
+        str(py),
+        str(REPO / "simulation/gazebo/run_policy_episodes.py"),
+        "--bridge",
+        "gazebo",
+        "--weights",
+        str(npz),
+        "--episodes",
+        str(episodes),
+        "--level",
+        level,
+        "--seed",
+        str(seed),
+        "--sensing",
+        sensing,
+        "--save-traces",
+        str(trace_path),
+        "--json",
+        str(RL_RUNS / "gazebo_l6" / f"obs_{ts}.json"),
+    ]
+    cwd = str(REPO)  # runner resolves REPO itself
 ```
 
 and post-run, the result must land in `rl/runs/gazebo_l6/` so `_counts()`/`_leaderboard()`/`replay_list()` see it as `source=gazebo_l6`.
@@ -261,11 +290,14 @@ Meanwhile the chip row (`index.html` has no explicit markup; `buildFilters()` `a
 ```python
 def _track_for(d, source, run_id):
     track = d.get("track")
-    if track: return track
+    if track:
+        return track
     rid = (run_id or "").lower()
-    if "student" in rid: return "student"     # ← fires before the gazebo check
+    if "student" in rid:
+        return "student"  # ← fires before the gazebo check
     ...
-    if source == "gazebo_l6": return "gazebo_l6"
+    if source == "gazebo_l6":
+        return "gazebo_l6"
 ```
 
 **Every student Gazebo run is labelled `track=student`.** Verified at runtime: `track` counter = `gazebo_l6:6` (all non-student), while 6 student-gazebo runs (`student_L2_cons_adr_s0_gazebo_L1_3ep/5ep`, `student_L1_latw5_s0_*` ×3, `student_L2_cons_adr_s0_camera_dr_L1_20ep`) count as `student`. So even the existing `gazebo_l6` track chip shows only 6 rows and misses exactly the runs the user cares about (`baseline_gazebo_L1` = 97% is visible; `student_L2_cons_adr_s0_gazebo_L1_5ep` is not). The correct precedence is **source > explicit track > name-sniffing**:
@@ -273,12 +305,17 @@ def _track_for(d, source, run_id):
 ```python
 def _track_for(d, source, run_id):
     t = d.get("track")
-    if t: return t
-    if source == "gazebo_l6": return "gazebo_l6"      # hardware campaign outranks archetype
-    if source == "l7":        return "l7"
+    if t:
+        return t
+    if source == "gazebo_l6":
+        return "gazebo_l6"  # hardware campaign outranks archetype
+    if source == "l7":
+        return "l7"
     rid = (run_id or "").lower()
-    if "student" in rid: return "student"
-    if "teacher" in rid: return "teacher"
+    if "student" in rid:
+        return "student"
+    if "teacher" in rid:
+        return "teacher"
     return "baseline"
 ```
 

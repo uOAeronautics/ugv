@@ -186,9 +186,12 @@ Also fix the harness's structural near-miss: `sensor_observation()` (`run_policy
 Add to `main()`'s parser (after `--json`):
 
 ```python
-ap.add_argument("--save-traces", default="",
-                help="write a ugv_replay_v1 JSON replay bundle (Observatory schema) "
-                     "for the first --max-trace-episodes episodes")
+ap.add_argument(
+    "--save-traces",
+    default="",
+    help="write a ugv_replay_v1 JSON replay bundle (Observatory schema) "
+    "for the first --max-trace-episodes episodes",
+)
 ap.add_argument("--max-trace-episodes", type=int, default=20)
 ```
 
@@ -197,18 +200,24 @@ Implementation inside `run_episodes()`: when `args.save_traces` is truthy and `e
 ```python
 frame = {
     "t": round(k * DT, 3),
-    "true_pose": [round(pose[0], 4), round(pose[1], 4), round(pose[2], 4)],      # drone frame, yaw CCW+
-    "true_pose_ccw": [round(pose[0], 4), round(pose[1], 4), round(pose[2], 4)],  # drone frame is already CCW+
-    "delayed_tag": [round(v, 4) for v in tag],                                   # == emulated tag (delayed+noisy pose)
-    "aux_pose": [round(v, 4) for v in pose],                                    # no aux head on export → true pose
-    "valid": bool(valid), "blackout": False,                                    # lockstep Sensors handles blackouts
+    "true_pose": [round(pose[0], 4), round(pose[1], 4), round(pose[2], 4)],  # drone frame, yaw CCW+
+    "true_pose_ccw": [
+        round(pose[0], 4),
+        round(pose[1], 4),
+        round(pose[2], 4),
+    ],  # drone frame is already CCW+
+    "delayed_tag": [round(v, 4) for v in tag],  # == emulated tag (delayed+noisy pose)
+    "aux_pose": [round(v, 4) for v in pose],  # no aux head on export → true pose
+    "valid": bool(valid),
+    "blackout": False,  # lockstep Sensors handles blackouts
     "steps_since_valid": int(age / DT),
-    "imu_w": float(imu_w), "imu_yaw": float(imu_yaw),
+    "imu_w": float(imu_w),
+    "imu_yaw": float(imu_yaw),
     "action": [round(v, 4) for v in act[:3]],
     "shield_clear": not str(reason).startswith("brake: swept"),
     # extra, non-schema keys (replay passes them through via **frame):
-    "reason": reason,                        # "policy" | "brake: swept footprint blocked" | "search: …" | "brake: stale/invalid observation"
-    "duties": duties_list,                   # as sent to the bridge, FL FR RL RR
+    "reason": reason,  # "policy" | "brake: swept footprint blocked" | "search: …" | "brake: stale/invalid observation"
+    "duties": duties_list,  # as sent to the bridge, FL FR RL RR
     "cmd_phys": [round(v, 4) for v in cmd_phys],
 }
 ```
@@ -216,16 +225,29 @@ frame = {
 Episode dict: `{episode_id, seed, outcome, steps, final_pos, final_yaw_deg, frames}`; bundle:
 
 ```python
-{"schema": "ugv_replay_v1", "format": "ugv_replay_v1",
- "source": "gazebo_l6",                    # Observatory does not filter on source
- "run_id": Path(args.weights).stem if args.weights else meta.get("controller", "run"),
- "level": args.level, "dt": DT,
- "geometry": {"car_w": GAZEBO_GEOMETRY.car_w, "car_l": GAZEBO_GEOMETRY.car_l,
-              "skid_x": GAZEBO_GEOMETRY.skid_x, "skid_half_len": GAZEBO_GEOMETRY.skid_half_len,
-              "gear_r": GAZEBO_GEOMETRY.skid_r, "inflation": 0.015,
-              "goal_x": 0.03, "goal_y": 0.05, "goal_yaw_deg": 5.0,
-              "fov_half_deg": 33.5, "min_tag_range": 0.30, "area": 1.5},
- "episodes": [...]}
+{
+    "schema": "ugv_replay_v1",
+    "format": "ugv_replay_v1",
+    "source": "gazebo_l6",  # Observatory does not filter on source
+    "run_id": Path(args.weights).stem if args.weights else meta.get("controller", "run"),
+    "level": args.level,
+    "dt": DT,
+    "geometry": {
+        "car_w": GAZEBO_GEOMETRY.car_w,
+        "car_l": GAZEBO_GEOMETRY.car_l,
+        "skid_x": GAZEBO_GEOMETRY.skid_x,
+        "skid_half_len": GAZEBO_GEOMETRY.skid_half_len,
+        "gear_r": GAZEBO_GEOMETRY.skid_r,
+        "inflation": 0.015,
+        "goal_x": 0.03,
+        "goal_y": 0.05,
+        "goal_yaw_deg": 5.0,
+        "fov_half_deg": 33.5,
+        "min_tag_range": 0.30,
+        "area": 1.5,
+    },
+    "episodes": [...],
+}
 ```
 
 Write to `rl/runs/traces/<run_id>_L<level>.traces.json` (create the dir). The Observatory already picks it up: `tools/observatory/server.py:38-39` globs `rl/runs/traces/*.json` and `rl/runs/*.traces.json`; `/api/replay/bundle/{bundle_id}` resolves `traces/<bid>.json` or `<bid>.traces.json` (lines 394-411). **One required companion fix outside this file** (`tools/observatory/replay.py:221-234`): `_norm_episodes` currently **overwrites** `data["geometry"]` with the hard-coded rl/sim.py `GEOMETRY` (skid_x=0.157, gear bars ±0.1524) — the Gazebo bars (±0.235) would mis-render. Change it to only default when absent: `data.setdefault("geometry", GEOMETRY)` (and accept the bundle's `"geometry"`). `eval_bundle` already normalises `shield_clear→shield_blocked` (`replay.py:182-185`) and keeps unknown frame keys (`**frame`, `:190-208`), so `reason`/`duties`/`cmd_phys` survive to the UI. Do **not** commit `*.traces.json`/raw logs (AGENTS.md); the bundle is a local replay artifact. The drone frame is already CCW+, so `true_pose_ccw` duplicates `true_pose`; no `pose2_*` roundtrip needed. (evaluate.py:201 does the roundtrip only because it re-emits from a simulator tensor.)

@@ -414,6 +414,7 @@ All lengths derive from STRIX_DEFAULTS['wingspan_m'] via `scale`; wheel radii, c
 size are pinned. Absolute values are image-derived estimates (see
 docs/council_v2/03_strix_plane_geometry_model.md); re-measure before hardware use.
 """
+
 import json
 import math
 import random
@@ -426,31 +427,58 @@ STRIX_DEFAULTS = {
     "wingspan_m": S_NOM,
     "scale": 1.0,  # set new_S/2.4 to re-anchor; pinned parts below stay fixed
     # --- pinned (do not scale) ---
-    "wheel_radius_main": 0.085, "wheel_width_main": 0.060,
-    "wheel_radius_nose": 0.075, "wheel_width_nose": 0.050,
-    "wheel_radius_tail": 0.050, "wheel_width_tail": 0.040,
-    "card_size": 0.050,   # DICT_4X4_50 50 mm black square
+    "wheel_radius_main": 0.085,
+    "wheel_width_main": 0.060,
+    "wheel_radius_nose": 0.075,
+    "wheel_width_nose": 0.050,
+    "wheel_radius_tail": 0.050,
+    "wheel_width_tail": 0.040,
+    "card_size": 0.050,  # DICT_4X4_50 50 mm black square
     # --- scaled (reference @ S = 2.4 m) ---
-    "wing_chord_root": 0.42, "wing_chord_tip": 0.20, "wing_thick": 0.055,
-    "wing_z": 0.585, "wing_x": 0.05,
-    "nacelle_y": 0.43, "nacelle_r": 0.055, "nacelle_z": 0.655,
-    "prop_diameter": 0.222, "prop_hub_z": 0.685, "prop_x": 0.315,
-    "pod_w": 0.30, "pod_h": 0.225, "pod_z": 0.465, "pod_belly_z": 0.352,
-    "turret_bottom_z": 0.217, "pod_length": 1.04,
-    "fin_root_z": 0.46, "fin_root_lat": 0.12, "fin_tip_lat": 0.60, "fin_tip_z": 0.075,
-    "fin_anhedral_deg": 38.0, "fin_root_chord": 0.46, "fin_tip_chord": 0.31,
-    "fin_thick": 0.045, "fin_sweep_deg": 15.0,
-    "tail_member_bottom_z": 0.141,   # F2 — MEASURE THIS
-    "track_main_HA": 0.56, "track_main_HB": 1.16,
+    "wing_chord_root": 0.42,
+    "wing_chord_tip": 0.20,
+    "wing_thick": 0.055,
+    "wing_z": 0.585,
+    "wing_x": 0.05,
+    "nacelle_y": 0.43,
+    "nacelle_r": 0.055,
+    "nacelle_z": 0.655,
+    "prop_diameter": 0.222,
+    "prop_hub_z": 0.685,
+    "prop_x": 0.315,
+    "pod_w": 0.30,
+    "pod_h": 0.225,
+    "pod_z": 0.465,
+    "pod_belly_z": 0.352,
+    "turret_bottom_z": 0.217,
+    "pod_length": 1.04,
+    "fin_root_z": 0.46,
+    "fin_root_lat": 0.12,
+    "fin_tip_lat": 0.60,
+    "fin_tip_z": 0.075,
+    "fin_anhedral_deg": 38.0,
+    "fin_root_chord": 0.46,
+    "fin_tip_chord": 0.31,
+    "fin_thick": 0.045,
+    "fin_sweep_deg": 15.0,
+    "tail_member_bottom_z": 0.141,  # F2 — MEASURE THIS
+    "track_main_HA": 0.56,
+    "track_main_HB": 1.16,
     "main_strut_top_lat": 0.145,
-    "nose_wheel_x": 0.42, "tail_x": -0.46,
+    "nose_wheel_x": 0.42,
+    "tail_x": -0.46,
 }
 
 STRIX_COLORS = {  # extends DRONE_COLORS; import and .update() if co-located with drone_model
-    "white": (0.93, 0.94, 0.90), "carbon": (0.027, 0.032, 0.035),
-    "carbon_edge": (0.012, 0.016, 0.019), "black": (0.006, 0.008, 0.009),
-    "steel": (0.28, 0.32, 0.34), "silver": (0.58, 0.63, 0.66),
-    "orange": (0.85, 0.32, 0.02), "copper": (0.55, 0.22, 0.075), "gold": (0.67, 0.40, 0.08),
+    "white": (0.93, 0.94, 0.90),
+    "carbon": (0.027, 0.032, 0.035),
+    "carbon_edge": (0.012, 0.016, 0.019),
+    "black": (0.006, 0.008, 0.009),
+    "steel": (0.28, 0.32, 0.34),
+    "silver": (0.58, 0.63, 0.66),
+    "orange": (0.85, 0.32, 0.02),
+    "copper": (0.55, 0.22, 0.075),
+    "gold": (0.67, 0.40, 0.08),
 }
 
 # DICT_4X4_50 grids, rows top->bottom, '1' = black bit (matches drone_model.py layout).
@@ -474,8 +502,18 @@ def strix_plane_assembly(params=None, randomize_tilt=False, rng=None, tilt_deg=(
     parts = []
 
     def add(name, shape, pos, size, color, rot=(0, 0, 0), collision=False, **extra):
-        parts.append(dict(name=name, shape=shape, pos=tuple(pos), size=tuple(size),
-                          color=color, rot=tuple(rot), collision=collision, **extra))
+        parts.append(
+            dict(
+                name=name,
+                shape=shape,
+                pos=tuple(pos),
+                size=tuple(size),
+                color=color,
+                rot=tuple(rot),
+                collision=collision,
+                **extra,
+            )
+        )
 
     def box(n, xyz, size, c, rot=(0, 0, 0), collision=False):
         add(n, "box", xyz, size, c, rot, collision)
@@ -486,76 +524,221 @@ def strix_plane_assembly(params=None, randomize_tilt=False, rng=None, tilt_deg=(
     def rod(n, a, b, r, c, collision=False):
         dx, dy, dz = [b[i] - a[i] for i in range(3)]
         length = math.sqrt(dx * dx + dy * dy + dz * dz)
-        cyl(n, [(a[i] + b[i]) / 2 for i in range(3)], r, length, c,
-            (0, math.acos(max(-1, min(1, dz / length))), math.atan2(dy, dx)), collision)
+        cyl(
+            n,
+            [(a[i] + b[i]) / 2 for i in range(3)],
+            r,
+            length,
+            c,
+            (0, math.acos(max(-1, min(1, dz / length))), math.atan2(dy, dx)),
+            collision,
+        )
 
-    zW = L(p["wing_z"]); half_span = L(p["wingspan_m"]) / 2
+    zW = L(p["wing_z"])
+    half_span = L(p["wingspan_m"]) / 2
     # --- high wing: one average-chord panel + visual tapered tips ---
-    box("wing_panel", (L(p["wing_x"]), 0, zW), (L(0.40), L(p["wingspan_m"]) * 0.84, L(p["wing_thick"])), "white", collision=True)
+    box(
+        "wing_panel",
+        (L(p["wing_x"]), 0, zW),
+        (L(0.40), L(p["wingspan_m"]) * 0.84, L(p["wing_thick"])),
+        "white",
+        collision=True,
+    )
     for s in (-1, 1):
-        box(f"wing_tip_{'l' if s > 0 else 'r'}", (L(p["wing_x"]) + 0.02, s * half_span * 0.92, zW),
-            (L(p["wing_chord_tip"]), half_span * 0.16, L(p["wing_thick"] * 0.8)), "white")
+        box(
+            f"wing_tip_{'l' if s > 0 else 'r'}",
+            (L(p["wing_x"]) + 0.02, s * half_span * 0.92, zW),
+            (L(p["wing_chord_tip"]), half_span * 0.16, L(p["wing_thick"] * 0.8)),
+            "white",
+        )
     # --- twin prop nacelles above the wing, tractor ---
     for s in (-1, 1):
         y = s * L(p["nacelle_y"])
         box(f"nacelle_pylon_{s}", (L(0.10), y, zW + 0.040), (L(0.16), L(0.075), L(0.055)), "white")
-        cyl(f"nacelle_{s}", (L(0.10), y, L(p["nacelle_z"])), L(p["nacelle_r"]), L(0.34), "white",
-            (0, math.pi / 2, 0), collision=True)
-        cyl(f"motor_can_{s}", (L(0.10), y, L(p["nacelle_z"]) + 0.005), L(0.032), L(0.06), "black",
-            (0, math.pi / 2, 0), collision=True)
-        cyl(f"prop_hub_{s}", (L(p["prop_x"]), y, L(p["prop_hub_z"])), L(0.020), L(0.03), "silver",
-            (0, math.pi / 2, 0))
+        cyl(
+            f"nacelle_{s}",
+            (L(0.10), y, L(p["nacelle_z"])),
+            L(p["nacelle_r"]),
+            L(0.34),
+            "white",
+            (0, math.pi / 2, 0),
+            collision=True,
+        )
+        cyl(
+            f"motor_can_{s}",
+            (L(0.10), y, L(p["nacelle_z"]) + 0.005),
+            L(0.032),
+            L(0.06),
+            "black",
+            (0, math.pi / 2, 0),
+            collision=True,
+        )
+        cyl(
+            f"prop_hub_{s}",
+            (L(p["prop_x"]), y, L(p["prop_hub_z"])),
+            L(0.020),
+            L(0.03),
+            "silver",
+            (0, math.pi / 2, 0),
+        )
         for j in range(5):  # spinner cone from ring stack, no external mesh dependency
-            cyl(f"spinner_{s}_{j}", (L(p["prop_x"]) + 0.030 + j * 0.006, y, L(p["prop_hub_z"])),
-                L(0.030) * (1 - j / 6) ** 0.7, 0.006, "silver", (0, math.pi / 2, 0))
+            cyl(
+                f"spinner_{s}_{j}",
+                (L(p["prop_x"]) + 0.030 + j * 0.006, y, L(p["prop_hub_z"])),
+                L(0.030) * (1 - j / 6) ** 0.7,
+                0.006,
+                "silver",
+                (0, math.pi / 2, 0),
+            )
         # propellers: visual mesh, same policy as quadcopter propellers
         # add(f"propeller_{s}", "mesh", (L(p['prop_x'] - 0.02), y, L(p['prop_hub_z'])), (1, 1, 1),
         #     "white", (0, 0, 0), mesh="assets/drone/propeller.obj")
     # --- fuselage belly pod ---
-    box("pod_mid", (0.02, 0, L(p["pod_z"])), (L(0.62), L(p["pod_w"]), L(p["pod_h"])), "white", collision=True)
-    box("pod_nose", (L(0.36), 0, L(p["pod_z"]) + 0.01), (L(0.20), L(0.22), L(0.17)), "white", collision=True)
-    box("pod_rear", (L(-0.36), 0, L(p["pod_z"]) + 0.01), (L(0.20), L(0.22), L(0.17)), "white", collision=True)
-    box("pod_belly_plate", (0.02, 0, L(p["pod_belly_z"])), (L(0.55), L(0.26), 0.012), "steel", collision=True)
-    box("roof_sensor_bar", (L(0.28), 0, L(p["pod_z"]) + L(p["pod_h"]) / 2 + 0.008), (L(0.09), 0.16, 0.030), "black")
+    box(
+        "pod_mid",
+        (0.02, 0, L(p["pod_z"])),
+        (L(0.62), L(p["pod_w"]), L(p["pod_h"])),
+        "white",
+        collision=True,
+    )
+    box(
+        "pod_nose",
+        (L(0.36), 0, L(p["pod_z"]) + 0.01),
+        (L(0.20), L(0.22), L(0.17)),
+        "white",
+        collision=True,
+    )
+    box(
+        "pod_rear",
+        (L(-0.36), 0, L(p["pod_z"]) + 0.01),
+        (L(0.20), L(0.22), L(0.17)),
+        "white",
+        collision=True,
+    )
+    box(
+        "pod_belly_plate",
+        (0.02, 0, L(p["pod_belly_z"])),
+        (L(0.55), L(0.26), 0.012),
+        "steel",
+        collision=True,
+    )
+    box(
+        "roof_sensor_bar",
+        (L(0.28), 0, L(p["pod_z"]) + L(p["pod_h"]) / 2 + 0.008),
+        (L(0.09), 0.16, 0.030),
+        "black",
+    )
     cyl("chin_canister", (L(0.33), 0, L(0.300)), L(0.055), L(0.105), "white", collision=True)
-    cyl("chin_turret", (L(0.33), 0, L(p["turret_bottom_z"]) + 0.018), L(0.042), 0.036, "gold", collision=True)
+    cyl(
+        "chin_turret",
+        (L(0.33), 0, L(p["turret_bottom_z"]) + 0.018),
+        L(0.042),
+        0.036,
+        "gold",
+        collision=True,
+    )
     # --- main gear H-A (mid-belly), wheels pinned radius ---
     for s in (-1, 1):
         top = (s * L(p["main_strut_top_lat"]), 0, 0.375 * k)
         bot = (s * L(p["track_main_HA"]) / 2, 0, p["wheel_radius_main"])
         rod(f"main_strut_{s}", top, bot, 0.020, "carbon", collision=True)
-        cyl(f"main_wheel_{s}", bot, p["wheel_radius_main"], p["wheel_width_main"], "black",
-            (math.pi / 2, 0, 0), collision=True)
-        cyl(f"main_hub_{s}", bot, 0.030, p["wheel_width_main"] + 0.002, "silver", (math.pi / 2, 0, 0))
+        cyl(
+            f"main_wheel_{s}",
+            bot,
+            p["wheel_radius_main"],
+            p["wheel_width_main"],
+            "black",
+            (math.pi / 2, 0, 0),
+            collision=True,
+        )
+        cyl(
+            f"main_hub_{s}",
+            bot,
+            0.030,
+            p["wheel_width_main"] + 0.002,
+            "silver",
+            (math.pi / 2, 0, 0),
+        )
     # H-B outrigger volumes at fin tips (keep as collision in both hypotheses)
     for s in (-1, 1):
-        cyl(f"fin_tip_skid_{s}", (L(-0.38), s * L(0.575), 0.045), 0.022, 0.16, "carbon_edge",
-            (0, math.pi / 2, 0), collision=True)
+        cyl(
+            f"fin_tip_skid_{s}",
+            (L(-0.38), s * L(0.575), 0.045),
+            0.022,
+            0.16,
+            "carbon_edge",
+            (0, math.pi / 2, 0),
+            collision=True,
+        )
     # --- nose gear (centreline, pinned radius) ---
-    rod("nose_strut", (L(p["nose_wheel_x"]), 0, 0.36 * k), (L(p["nose_wheel_x"]), 0, p["wheel_radius_nose"]),
-        0.016, "carbon", collision=True)
-    cyl("nose_wheel", (L(p["nose_wheel_x"]), 0, p["wheel_radius_nose"]), p["wheel_radius_nose"],
-        p["wheel_width_nose"], "black", (math.pi / 2, 0, 0), collision=True)
+    rod(
+        "nose_strut",
+        (L(p["nose_wheel_x"]), 0, 0.36 * k),
+        (L(p["nose_wheel_x"]), 0, p["wheel_radius_nose"]),
+        0.016,
+        "carbon",
+        collision=True,
+    )
+    cyl(
+        "nose_wheel",
+        (L(p["nose_wheel_x"]), 0, p["wheel_radius_nose"]),
+        p["wheel_radius_nose"],
+        p["wheel_width_nose"],
+        "black",
+        (math.pi / 2, 0, 0),
+        collision=True,
+    )
     # --- inverted V-tail ---
-    anh = math.radians(p["fin_anhedral_deg"]); swp = math.radians(p["fin_sweep_deg"])
+    anh = math.radians(p["fin_anhedral_deg"])
+    swp = math.radians(p["fin_sweep_deg"])
     for s in (-1, 1):
-        rx = -s * anh; rz = s * swp
+        rx = -s * anh
+        rz = s * swp
         lat_in = (L(p["fin_root_lat"]) + L(p["fin_tip_lat"])) / 2 * 0.66
         z_in = (L(p["fin_root_z"]) + L(p["fin_tip_z"])) / 2 + 0.077
         lat_out = (L(p["fin_root_lat"]) + L(p["fin_tip_lat"])) / 2 + 0.11
         z_out = (L(p["fin_root_z"]) + L(p["fin_tip_z"])) / 2 - 0.093
-        box(f"fin_inner_{s}", (L(-0.28), s * lat_in, z_in), (L(p["fin_root_chord"]), L(0.42), L(p["fin_thick"])),
-            "white", (rx, 0, rz), collision=True)
-        box(f"fin_outer_{s}", (L(-0.36), s * lat_out, z_out), (L(p["fin_tip_chord"]), L(0.28), L(p["fin_thick"] * 0.85)),
-            "white", (rx, 0, rz), collision=True)
-        box(f"fin_tip_cap_{s}", (L(-0.40), s * L(p["fin_tip_lat"]), L(p["fin_tip_z"])),
-            (L(0.16), 0.06, 0.05), "orange", (rx, 0, rz))
+        box(
+            f"fin_inner_{s}",
+            (L(-0.28), s * lat_in, z_in),
+            (L(p["fin_root_chord"]), L(0.42), L(p["fin_thick"])),
+            "white",
+            (rx, 0, rz),
+            collision=True,
+        )
+        box(
+            f"fin_outer_{s}",
+            (L(-0.36), s * lat_out, z_out),
+            (L(p["fin_tip_chord"]), L(0.28), L(p["fin_thick"] * 0.85)),
+            "white",
+            (rx, 0, rz),
+            collision=True,
+        )
+        box(
+            f"fin_tip_cap_{s}",
+            (L(-0.40), s * L(p["fin_tip_lat"]), L(p["fin_tip_z"])),
+            (L(0.16), 0.06, 0.05),
+            "orange",
+            (rx, 0, rz),
+        )
     # --- tail centreline member (F2) ---
-    rod("tail_strut", (L(p["tail_x"]), 0, 0.33 * k), (L(p["tail_x"]), 0, L(p["tail_member_bottom_z"]) + 0.02),
-        0.017, "black", collision=True)
+    rod(
+        "tail_strut",
+        (L(p["tail_x"]), 0, 0.33 * k),
+        (L(p["tail_x"]), 0, L(p["tail_member_bottom_z"]) + 0.02),
+        0.017,
+        "black",
+        collision=True,
+    )
     for j, r in enumerate((0.030, 0.022, 0.012)):
-        cyl(f"tail_fairing_{j}", (L(p["tail_x"]), 0, L(p["tail_member_bottom_z"]) + 0.025 + j * 0.018),
-            r, 0.018, "white", collision=True)
+        cyl(
+            f"tail_fairing_{j}",
+            (L(p["tail_x"]), 0, L(p["tail_member_bottom_z"]) + 0.025 + j * 0.018),
+            r,
+            0.018,
+            "white",
+            collision=True,
+        )
     rod("tail_tie_l", (L(0.33), 0, L(0.30)), (L(-0.26), L(0.24), L(0.36)), 0.008, "carbon")
     rod("tail_tie_r", (L(0.33), 0, L(0.30)), (L(-0.26), L(-0.24), L(0.36)), 0.008, "carbon")
     # --- ArUco tags: 21 port fin, 22 starboard fin, 23 belly ---
@@ -567,20 +750,45 @@ def strix_plane_assembly(params=None, randomize_tilt=False, rng=None, tilt_deg=(
 
         def transform(v):
             x, y, z = v
-            y, z = y * math.cos(rot[0]) - z * math.sin(rot[0]), y * math.sin(rot[0]) + z * math.cos(rot[0])
-            x, z = x * math.cos(rot[1]) + z * math.sin(rot[1]), -x * math.sin(rot[1]) + z * math.cos(rot[1])
-            x, y = x * math.cos(rot[2]) - y * math.sin(rot[2]), x * math.sin(rot[2]) + y * math.cos(rot[2])
+            y, z = (
+                y * math.cos(rot[0]) - z * math.sin(rot[0]),
+                y * math.sin(rot[0]) + z * math.cos(rot[0]),
+            )
+            x, z = (
+                x * math.cos(rot[1]) + z * math.sin(rot[1]),
+                -x * math.sin(rot[1]) + z * math.cos(rot[1]),
+            )
+            x, y = (
+                x * math.cos(rot[2]) - y * math.sin(rot[2]),
+                x * math.sin(rot[2]) + y * math.cos(rot[2]),
+            )
             return tuple(pos[i] + (x, y, z)[i] for i in range(3))
 
-        box(name + "_paper", transform((0.5 * (lb + rb), 0.5 * (bb + tb), 0.0)),
-            (rb - lb, tb - bb, 0.0008), "white", rot)
+        box(
+            name + "_paper",
+            transform((0.5 * (lb + rb), 0.5 * (bb + tb), 0.0)),
+            (rb - lb, tb - bb, 0.0008),
+            "white",
+            rot,
+        )
         cell = p["card_size"] / 6
-        box(name + "_ink", transform((0, 0, 0.0006)), (p["card_size"],) * 2 + (0.0003,), "black", rot)
+        box(
+            name + "_ink",
+            transform((0, 0, 0.0006)),
+            (p["card_size"],) * 2 + (0.0003,),
+            "black",
+            rot,
+        )
         for row, line in enumerate(grids[marker_id], 1):
             for col, bit in enumerate(line, 1):
                 if bit == "1":
-                    box(f"{name}_px_{row}_{col}", transform(((col - 2.5) * cell, (2.5 - row) * cell, 0.0009)),
-                        (cell,) * 2 + (0.0003,), "white", rot)
+                    box(
+                        f"{name}_px_{row}_{col}",
+                        transform(((col - 2.5) * cell, (2.5 - row) * cell, 0.0009)),
+                        (cell,) * 2 + (0.0003,),
+                        "white",
+                        rot,
+                    )
 
     def _jit(rot):
         if tilt_rng is None:
@@ -597,7 +805,8 @@ def strix_plane_assembly(params=None, randomize_tilt=False, rng=None, tilt_deg=(
 
 
 def strix_corridor_metrics(params=None):
-    p = dict(STRIX_DEFAULTS); p.update(params or {})
+    p = dict(STRIX_DEFAULTS)
+    p.update(params or {})
     half_track = p["track_main_HA"] / 2
     inner_clear = p["track_main_HA"] - p["wheel_width_main"]
     return {
@@ -612,8 +821,15 @@ def strix_corridor_metrics(params=None):
     }
 
 
-def add_strix_plane(world, node, pose=(0.0, 0, 0, 0, 0, 0), params=None,
-                    randomize_tilt=False, rng=None, tilt_deg=(10.0, 25.0)):
+def add_strix_plane(
+    world,
+    node,
+    pose=(0.0, 0, 0, 0, 0, 0),
+    params=None,
+    randomize_tilt=False,
+    rng=None,
+    tilt_deg=(10.0, 25.0),
+):
     """Insert static Strix model; mirror of add_drone(). `node` is the XML helper from generate.py."""
     model = node(world, "model", name="strix_plane")
     node(model, "static", "true")
@@ -627,13 +843,16 @@ def add_strix_plane(world, node, pose=(0.0, 0, 0, 0, 0, 0), params=None,
             if part["shape"] == "box":
                 node(shape, "size", " ".join(map(str, part["size"])))
             elif part["shape"] == "mesh":
-                node(shape, "uri", part["mesh"]); node(shape, "scale", "1 1 1")
+                node(shape, "uri", part["mesh"])
+                node(shape, "scale", "1 1 1")
             else:
-                node(shape, "radius", part["size"][0]); node(shape, "length", part["size"][1])
+                node(shape, "radius", part["size"][0])
+                node(shape, "length", part["size"][1])
             if kind == "visual":
                 mat = node(obj, "material")
                 rgba = " ".join(map(str, (*STRIX_COLORS[part["color"]], 1)))
-                node(mat, "ambient", rgba); node(mat, "diffuse", rgba)
+                node(mat, "ambient", rgba)
+                node(mat, "diffuse", rgba)
     return model
 
 

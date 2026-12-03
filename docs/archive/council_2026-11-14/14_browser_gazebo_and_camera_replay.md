@@ -150,7 +150,11 @@ To answer *"how its doing while training"* and show live Gazebo runs in the brow
 
 1. **`replay_list()` (`L378-391`):** Scan `RL_RUNS / "gazebo_l6"` for `*.traces.json` and `traces/*.json` (and any `*.json` whose top-level keys contain `"format": "ugv_replay_v1"` or non-empty `episodes[0].frames` — explicitly skipping summary-only JSONs like `dbg_cam2.json` and `baseline_gazebo_L1.json`). Return:
    ```python
-   {"bundle_id": f"gazebo_l6:{p.stem.removesuffix('.traces')}", "source": "gazebo_l6", "label": f"[gazebo_l6] {p.stem.removesuffix('.traces')}"}
+   {
+       "bundle_id": f"gazebo_l6:{p.stem.removesuffix('.traces')}",
+       "source": "gazebo_l6",
+       "label": f"[gazebo_l6] {p.stem.removesuffix('.traces')}",
+   }
    ```
    Similarly populate `"source"` and `"label"` for `"eval"` (`[eval]`) and `"l7"` (`[l7]`).
 2. **`replay_bundle(bundle_id)` (`L394-416`):** Handle `bundle_id.startswith("gazebo_l6:")` using `safe_path(RL_RUNS / "gazebo_l6", ...)`, checking `<stem>.traces.json`, `traces/<stem>.json`, and `<stem>.json`, then passing through `eval_bundle(c)`.

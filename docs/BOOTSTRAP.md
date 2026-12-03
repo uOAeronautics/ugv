@@ -1,13 +1,15 @@
 # BOOTSTRAP
 
-Bringing a new device into the setup. Everything here is safety level `S0`: nothing starts a motor.
+Bringing a new device into the setup. The repository has two Pis (`adv034`, the car, and `adv034-2`,
+the camera body) and two interchangeable gateways (the GL.iNet mini router or the ESP8266); see
+[`NETWORK.md`](NETWORK.md). Everything here is safety level `S0`: nothing starts a motor.
 Network facts (addresses, aliases) live in [`NETWORK.md`](NETWORK.md); the ESP firmware in
 [`ESP_REPEATER.md`](ESP_REPEATER.md).
 
 ## New Raspberry Pi
 
 1. Flash Raspberry Pi OS (Debian 13, 64-bit), enable ssh and Wi-Fi in the imager, and join the
-   Pi to the car network (`FillMeUpLink`, see `NETWORK.md`).
+   Pi to the car network (the ESP's `FillMeUpLink`, or the mini router's Wi-Fi, see `NETWORK.md`).
 2. Find its address on the ESP dashboard (`http://192.168.8.1/`, Clients). Click its name to label
    it: labelled devices get a fixed address, `.100` for the first one named, after the next
    ESP restart.

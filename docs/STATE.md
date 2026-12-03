@@ -7,6 +7,10 @@ SSH and IP: [`NETWORK.md`](NETWORK.md). Work in progress, decisions and past att
 
 ## Pi pause & deploy state (paused — charging)
 
+There are two Pis ([`NETWORK.md`](NETWORK.md)). Everything below is about `adv034`, the car. The
+second Pi, `adv034-2` (Pi 3, camera only, motors off by `UGV_MOTORS=off`), is not paused and not
+attached to a car; the pause does not apply to it, and it never carries a motor level above `S0`.
+
 - **Pause (2026-11-13)**: `adv034` (`advanced@192.168.8.100`, ssh `pi`) paused for battery
   charging — **do not SSH, deploy or move the car until charging is complete.** Safety stays
   S0 (`docs/SAFETY.md`); any Auto Park or closed-loop run needs the S4 gate (wheels off the

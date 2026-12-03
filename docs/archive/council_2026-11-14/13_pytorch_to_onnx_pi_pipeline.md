@@ -137,6 +137,7 @@ Mirror the `rl/models.py` + `rl/export.py` contract so training-only LeJEPA head
 # 1) During 3090 training: call model.forward_train(x_views) -> computes SIGReg + jepa_pred MSE + pose/kp losses.
 # 2) At export time: call torch.onnx.export on `model` (uses `forward()`, excluding `emb` and `jepa_pred`).
 
+
 def export_and_gate_vision_onnx(model, onnx_path: str, opset: int = 17) -> None:
     import numpy as np
     import onnx
@@ -162,7 +163,9 @@ def export_and_gate_vision_onnx(model, onnx_path: str, opset: int = 17) -> None:
 
     m = onnx.load(onnx_path)
     onnx.checker.check_model(m)
-    leaked = [i.name for i in m.graph.initializer if "jepa_pred" in i.name or i.name.startswith("emb.")]
+    leaked = [
+        i.name for i in m.graph.initializer if "jepa_pred" in i.name or i.name.startswith("emb.")
+    ]
     assert not leaked, f"Train-only LeJEPA weights leaked: {leaked}"
 
     so = ort.SessionOptions()
@@ -226,7 +229,9 @@ class OnnxBellyVision:
             return dict(zip(self.OUT_NAMES, vals, strict=True))
 
         self.net.setInput(x)
-        vals = self.net.forward(self.cv2_out_names)  # MUST pass names; bare forward() drops outputs 2-5
+        vals = self.net.forward(
+            self.cv2_out_names
+        )  # MUST pass names; bare forward() drops outputs 2-5
         by_name = dict(zip(self.cv2_out_names, vals, strict=True))
         return {k: by_name[k] for k in self.OUT_NAMES}
 ```

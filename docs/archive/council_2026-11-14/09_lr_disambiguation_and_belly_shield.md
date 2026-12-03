@@ -178,19 +178,19 @@ where $s_{\text{vtail}} = \cot(\phi_{\text{fin}})$ is the inward slope (the inve
 @dataclass(frozen=True)
 class StrixFootprint:
     # All dimensions provisional until physical airframe calibration (confirmed=False)
-    main_x: float = 0.165        # half main-wheel track |x| (m)
-    main_y: float = 0.020        # main wheels y in Plane Frame (+y is nose)
-    main_r: float = 0.038        # main tire radius + strut envelope (m)
-    main_tire_len: float = 0.060 # tire contact patch length along y (m)
-    nose_y: float = 0.340        # nose wheel y ahead of belly center (m)
-    nose_r: float = 0.032        # nose tire radius (m)
-    vtail_x_gnd: float = 0.195   # V-tail lower tip |x| at ground (m)
+    main_x: float = 0.165  # half main-wheel track |x| (m)
+    main_y: float = 0.020  # main wheels y in Plane Frame (+y is nose)
+    main_r: float = 0.038  # main tire radius + strut envelope (m)
+    main_tire_len: float = 0.060  # tire contact patch length along y (m)
+    nose_y: float = 0.340  # nose wheel y ahead of belly center (m)
+    nose_r: float = 0.032  # nose tire radius (m)
+    vtail_x_gnd: float = 0.195  # V-tail lower tip |x| at ground (m)
     vtail_x_roof: float = 0.145  # V-tail inner clearance |x| at z = car_h (m)
-    vtail_y_le: float = -0.320   # V-tail leading/lower tip y (m)
-    vtail_y_te: float = -0.400   # V-tail trailing/upper slice y at z = car_h (m)
-    vtail_r: float = 0.025       # fin edge safety radius (m)
-    car_w: float = 0.160         # UGV swept width (m)
-    car_l: float = 0.220         # UGV swept length (m)
+    vtail_y_le: float = -0.320  # V-tail leading/lower tip y (m)
+    vtail_y_te: float = -0.400  # V-tail trailing/upper slice y at z = car_h (m)
+    vtail_r: float = 0.025  # fin edge safety radius (m)
+    car_w: float = 0.160  # UGV swept width (m)
+    car_l: float = 0.220  # UGV swept length (m)
     confirmed: bool = False
 ```
 
@@ -228,12 +228,12 @@ This formulation is **100% branch-free and vectorizable** in both PyTorch (`[N, 
 
 ```python
 def capsules_collide_obb(
-    pose: torch.Tensor,      # [N, 3] (x, y, yaw_ccw)
-    hw: float,               # car_w / 2 + pad
-    hl: float,               # car_l / 2 + pad
-    cap_a: torch.Tensor,     # [M, 2] segment start in plane frame
-    cap_b: torch.Tensor,     # [M, 2] segment end in plane frame
-    cap_r: torch.Tensor,     # [M] capsule radii
+    pose: torch.Tensor,  # [N, 3] (x, y, yaw_ccw)
+    hw: float,  # car_w / 2 + pad
+    hl: float,  # car_l / 2 + pad
+    cap_a: torch.Tensor,  # [M, 2] segment start in plane frame
+    cap_b: torch.Tensor,  # [M, 2] segment end in plane frame
+    cap_r: torch.Tensor,  # [M] capsule radii
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Exact batched OBB vs M capsules. Returns (colliding [N], min_clearance [N])."""
     c = torch.cos(pose[:, 2])[:, None]  # [N, 1]
@@ -252,16 +252,21 @@ def capsules_collide_obb(
     inv_dy = torch.where(dy.abs() > 1e-9, 1.0 / dy, torch.zeros_like(dy))
     tx1, tx2 = (-hw - ax) * inv_dx, (hw - ax) * inv_dx
     ty1, ty2 = (-hl - ay) * inv_dy, (hl - ay) * inv_dy
-    tmin_x = torch.where(dx.abs() > 1e-9, torch.minimum(tx1, tx2),
-                         torch.where(ax.abs() <= hw, 0.0, 2.0))
-    tmax_x = torch.where(dx.abs() > 1e-9, torch.maximum(tx1, tx2),
-                         torch.where(ax.abs() <= hw, 1.0, -1.0))
-    tmin_y = torch.where(dy.abs() > 1e-9, torch.minimum(ty1, ty2),
-                         torch.where(ay.abs() <= hl, 0.0, 2.0))
-    tmax_y = torch.where(dy.abs() > 1e-9, torch.maximum(ty1, ty2),
-                         torch.where(ay.abs() <= hl, 1.0, -1.0))
-    hit_box = torch.maximum(torch.maximum(tmin_x, tmin_y), torch.zeros_like(ax)) <= \
-              torch.minimum(torch.minimum(tmax_x, tmax_y), torch.ones_like(ax))
+    tmin_x = torch.where(
+        dx.abs() > 1e-9, torch.minimum(tx1, tx2), torch.where(ax.abs() <= hw, 0.0, 2.0)
+    )
+    tmax_x = torch.where(
+        dx.abs() > 1e-9, torch.maximum(tx1, tx2), torch.where(ax.abs() <= hw, 1.0, -1.0)
+    )
+    tmin_y = torch.where(
+        dy.abs() > 1e-9, torch.minimum(ty1, ty2), torch.where(ay.abs() <= hl, 0.0, 2.0)
+    )
+    tmax_y = torch.where(
+        dy.abs() > 1e-9, torch.maximum(ty1, ty2), torch.where(ay.abs() <= hl, 1.0, -1.0)
+    )
+    hit_box = torch.maximum(torch.maximum(tmin_x, tmin_y), torch.zeros_like(ax)) <= torch.minimum(
+        torch.minimum(tmax_x, tmax_y), torch.ones_like(ax)
+    )
 
     # 2) Endpoint-to-AABB distances
     dist_a = torch.hypot((ax.abs() - hw).clamp_min(0.0), (ay.abs() - hl).clamp_min(0.0))
@@ -270,14 +275,20 @@ def capsules_collide_obb(
     # 3) 4 UGV corners to segment ab: corners [4, 2]
     corners = pose.new_tensor([[-hw, -hl], [hw, -hl], [hw, hl], [-hw, hl]])
     ab2 = (dx * dx + dy * dy).clamp_min(1e-12)
-    t_proj = (((corners[None, None, :, 0] - ax[..., None]) * dx[..., None] +
-               (corners[None, None, :, 1] - ay[..., None]) * dy[..., None]) / ab2[..., None]).clamp(0.0, 1.0)
+    t_proj = (
+        (
+            (corners[None, None, :, 0] - ax[..., None]) * dx[..., None]
+            + (corners[None, None, :, 1] - ay[..., None]) * dy[..., None]
+        )
+        / ab2[..., None]
+    ).clamp(0.0, 1.0)
     px = ax[..., None] + t_proj * dx[..., None] - corners[None, None, :, 0]
     py = ay[..., None] + t_proj * dy[..., None] - corners[None, None, :, 1]
     dist_c = torch.hypot(px, py).min(dim=-1).values  # [N, M]
 
-    dist_seg_box = torch.where(hit_box, torch.zeros_like(dist_a),
-                               torch.minimum(torch.minimum(dist_a, dist_b), dist_c))
+    dist_seg_box = torch.where(
+        hit_box, torch.zeros_like(dist_a), torch.minimum(torch.minimum(dist_a, dist_b), dist_c)
+    )
     clearance = dist_seg_box - cap_r[None, :]  # [N, M]
     min_clear = clearance.min(dim=1).values
     return min_clear <= 0.0, min_clear

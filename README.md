@@ -18,7 +18,7 @@
 
 # UGV
 
-A Freenove `FNK0043` 4WD mecanum car on a Raspberry Pi 4B (`ugv-dashboard.service`, port `8765`) that should park itself under the STRL-001 airframe. Current direction (2026-11-17): estimate the airframe's 6-DoF pose from the car camera with its 3D model and synthetic data, then park with a declared state machine. Plan: [docs/POSE.md](docs/POSE.md); what was tried before, including the retired 2D RL stack: `research/attempts/`.
+A Freenove `FNK0043` 4WD mecanum car on a Raspberry Pi 4B (`ugv-dashboard.service`, port `8765`) that should park itself under the STRL-001 airframe. A second Raspberry Pi 3 (`adv034-2`) carries only a camera and has no motors yet; both Pis join the same car network, through either the GL.iNet mini router or the ESP8266 gateway ([docs/NETWORK.md](docs/NETWORK.md), [docs/BOOTSTRAP.md](docs/BOOTSTRAP.md)). Current direction (2026-11-17): estimate the airframe's 6-DoF pose from the car camera with its 3D model and synthetic data, then park with a declared state machine. Plan: [docs/POSE.md](docs/POSE.md); what was tried before, including the retired 2D RL stack: `research/attempts/`.
 
 **[Commands](docs/COMMANDS.md)** · [Pose plan](docs/POSE.md) · [Safety gates](docs/SAFETY.md) · [Hardware](docs/HARDWARE.md) · [Network & SSH](docs/NETWORK.md) · [Field notes](docs/L7_FIELD_NOTES.md) · [All docs](docs/INDEX.md)
 
